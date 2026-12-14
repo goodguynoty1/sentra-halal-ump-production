@@ -1,0 +1,8 @@
+export const DEFAULT_STAFF_IMAGE =
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2Ij48cmVjdCB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHJ4PSIxMiIgZmlsbD0iI2YxZjVmOSIvPjxwYXRoIGQ9Ik0xNyAxOXYtMWEzIDMgMCAwIDAtMy0zSDEwYTMgMyAwIDAgMC0zIDN2MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTRhM2I4IiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iMTIiIGN5PSI4IiByPSIzLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzk0YTNiOCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz48L3N2Zz4=";
+
+export const DEFAULT_NEWS_THUMBNAIL =
+  "https://images.unsplash.com/photo-1542435503-956c469947f6?q=80&w=500&auto=format&fit=crop";
+
+export const DEFAULT_TRAINING_IMAGE =
+  "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=600&auto=format&fit=crop";

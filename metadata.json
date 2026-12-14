@@ -1,0 +1,6 @@
+{
+  "name": "Sentra Halal UMP",
+  "description": "Website Fullstack Sentra Halal Universitas Muhammadiyah Purwokerto (UMP) dengan panel admin, berita, pelatihan halal, registrasi peserta, dan kontak sertifikasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
