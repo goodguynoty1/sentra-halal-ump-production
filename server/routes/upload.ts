@@ -42,10 +42,10 @@ router.post("/", async (req: Request, res: Response) => {
     const { fileName, fileContent } = req.body ?? {};
 
     const check = validateUpload(fileContent);
-    if (!check.ok) {
-      res.status(400).json({ message: check.message });
-      return;
-    }
+if (check.ok === false) {
+  res.status(400).json({ message: check.message });
+  return;
+}
 
     // Nama dan tipe dibangun ulang dari hasil deteksi, bukan dari klaim klien.
     const safeName = sanitizeFileName(fileName, check.ext);

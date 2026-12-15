@@ -120,11 +120,9 @@ export async function verifyToken(
       algorithms: ["HS256"],
     }) as typeof decoded;
   } catch {
-    res
-      .status(401)
-      .json({
-        message: "Sesi berakhir atau tidak valid. Silakan masuk kembali.",
-      });
+    res.status(401).json({
+      message: "Sesi berakhir atau tidak valid. Silakan masuk kembali.",
+    });
     return;
   }
 
@@ -136,11 +134,9 @@ export async function verifyToken(
         : null;
   } catch (err) {
     console.error("[Auth] Gagal memeriksa sesi:", err);
-    res
-      .status(503)
-      .json({
-        message: "Layanan sedang tidak tersedia. Coba lagi sebentar lagi.",
-      });
+    res.status(503).json({
+      message: "Layanan sedang tidak tersedia. Coba lagi sebentar lagi.",
+    });
     return;
   }
 
@@ -152,11 +148,9 @@ export async function verifyToken(
     String(user._id) !== String(decoded.id) ||
     (decoded.iat ?? 0) < changedAtSec
   ) {
-    res
-      .status(401)
-      .json({
-        message: "Sesi berakhir atau tidak valid. Silakan masuk kembali.",
-      });
+    res.status(401).json({
+      message: "Sesi berakhir atau tidak valid. Silakan masuk kembali.",
+    });
     return;
   }
 
@@ -195,12 +189,10 @@ export function isPetugasOrAdmin(
   next: NextFunction,
 ) {
   if (!req.user || (req.user.role !== "admin" && req.user.role !== "petugas")) {
-    res
-      .status(403)
-      .json({
-        message:
-          "Akses ditolak. Diperlukan hak akses petugas atau administrator.",
-      });
+    res.status(403).json({
+      message:
+        "Akses ditolak. Diperlukan hak akses petugas atau administrator.",
+    });
     return;
   }
   next();

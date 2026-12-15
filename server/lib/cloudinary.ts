@@ -21,8 +21,14 @@ if (isCloudinaryConfigured) {
     "[Cloudinary] SDK configured successfully with environment keys.",
   );
 } else {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "[Cloudinary] Production requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.",
+    );
+  }
+
   console.warn(
-    "[Cloudinary] WARNING: Cloudinary credentials not fully supplied in env. Falling back to local/simulate storage helper.",
+    "[Cloudinary] Development mode: using simulated storage because credentials are not configured.",
   );
 }
 
@@ -245,4 +251,3 @@ export async function deleteFromCloudinary(url: string): Promise<boolean> {
     return false;
   }
 }
-  
