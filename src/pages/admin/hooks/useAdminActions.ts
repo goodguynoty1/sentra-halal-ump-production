@@ -1,5 +1,13 @@
 import toast from "react-hot-toast";
 import { api } from "../../../services/api";
+import { RegistrationStatus } from "../../../types";
+
+const STATUS_TOAST: Record<RegistrationStatus, string> = {
+  approved: "Pendaftaran peserta berhasil disetujui.",
+  rejected: "Pendaftaran peserta berhasil ditolak.",
+  revision: "Pendaftaran ditandai menunggu perbaikan.",
+  pending: "Status pendaftaran dikembalikan ke pending.",
+};
 
 interface Options {
   reload: () => void | Promise<void>;
@@ -11,7 +19,8 @@ interface Options {
   currentUserId?: string;
   onRegistrationStatusChanged?: (
     id: string,
-    status: "approved" | "rejected",
+    status: RegistrationStatus,
+    note?: string,
   ) => void;
   onRegistrationDeleted?: () => void;
 }
@@ -89,19 +98,21 @@ export const useAdminActions = ({
     );
 
   // ---------- Registrations ----------
+  // Mengembalikan true jika berhasil, supaya dialog catatan tahu kapan boleh ditutup
   const updateRegistrationStatus = async (
     id: string,
-    status: "approved" | "rejected",
-  ) => {
+    status: RegistrationStatus,
+    note?: string,
+  ): Promise<boolean> => {
     try {
-      await api.updateRegistrationStatus(id, status);
-      toast.success(
-        `Pendaftaran peserta berhasil di-${status === "approved" ? "Setujui" : "Tolak"}.`,
-      );
+      await api.updateRegistrationStatus(id, status, note);
+      toast.success(STATUS_TOAST[status]);
       reload();
-      onRegistrationStatusChanged?.(id, status);
+      onRegistrationStatusChanged?.(id, status, note);
+      return true;
     } catch (err: any) {
       toast.error(err.message || "Gagal mengubah status pendaftaran.");
+      return false;
     }
   };
 

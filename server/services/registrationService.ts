@@ -2,14 +2,16 @@ import { dbService } from "../database";
 import { sendRegistrationNotification } from "../lib/email";
 import {
   fetchStoredDocument,
-  isAllowedDocumentUrl,
   isOwnCloudinaryUrl,
+  isPrivateDocumentUrl,
 } from "../lib/cloudinary";
 import { IBatch } from "../models/Training";
 import { releaseSlot, reserveSlot } from "../repositories/batchSlots";
 import { HttpError } from "../utils/http";
+import { generateRegistrationCode } from "../lib/registrationCode";
 
-const STATUSES = ["pending", "approved", "rejected"] as const;
+const STATUSES = ["pending", "approved", "rejected", "revision"] as const;
+const NOTE_MAX = 500; // panjang maksimal catatan admin/petugas
 
 // Kunci dokumen -> nama field di data pendaftaran. "u0", "u1", ... = isi uploadedDocuments.
 const DOC_FIELDS = {
@@ -76,6 +78,18 @@ const resolvePrice = (
   return price;
 };
 
+// Kode dibuat SERVER (tidak pernah dari kiriman browser) dan dijamin belum dipakai.
+const generateUniqueRegistrationCode = async (): Promise<string> => {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateRegistrationCode();
+    if (!(await dbService.findRegistrationByCode(code))) return code;
+  }
+  throw new HttpError(
+    500,
+    "Gagal membuat kode pendaftaran. Silakan coba kirim ulang.",
+  );
+};
+
 export const registrationService = {
   async list(filters: { trainingId?: string; status?: string }) {
     let regs = await dbService.getRegistrations();
@@ -88,7 +102,6 @@ export const registrationService = {
   async create(body: any) {
     const {
       fullName,
-      email,
       phone,
       birthPlaceDate,
       address,
@@ -115,12 +128,12 @@ export const registrationService = {
     }
     if (
       !fullName ||
-      !email ||
       !phone ||
       !birthPlaceDate ||
       !address ||
       !province ||
       !city ||
+      !nik ||
       !trainingId ||
       !batchId ||
       !selectedPackage
@@ -131,10 +144,9 @@ export const registrationService = {
       );
     }
 
-    // Isian teks: harus berupa teks dengan panjang wajar; email dan NIK harus berformat benar.
+    // Isian teks: harus berupa teks dengan panjang wajar; NIK harus berformat benar.
     const textFields: Record<string, number> = {
       fullName: 150,
-      email: 150,
       phone: 25,
       birthPlaceDate: 150,
       address: 500,
@@ -156,18 +168,14 @@ export const registrationService = {
         );
       }
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
-      throw new HttpError(400, "Format email tidak valid.");
-    }
-    if (
-      nik !== undefined &&
-      nik !== null &&
-      nik !== "" &&
-      !/^\d{16}$/.test(String(nik).trim())
-    ) {
+    // NIK wajib (teks, bukan angka, agar 16 digit tidak terpotong) dan harus 16 digit
+    if (typeof nik !== "string" || !/^\d{16}$/.test(nik.trim())) {
       throw new HttpError(400, "NIK harus 16 digit angka.");
     }
-    if (!/^[0-9+\-\s()]{6,25}$/.test(String(phone))) {
+    const nikValue = nik.trim();
+    // Nomor telepon disimpan sebagai angka saja (8-15 digit)
+    const phoneDigits = String(phone).replace(/[\s()+-]/g, "");
+    if (!/^\d{8,15}$/.test(phoneDigits)) {
       throw new HttpError(400, "Nomor telepon tidak valid.");
     }
     for (const v of [trainingId, batchId, selectedPackage]) {
@@ -179,7 +187,7 @@ export const registrationService = {
       }
     }
 
-    // Tautan berkas hanya boleh berasal dari penyimpanan kita sendiri (bukan alamat sembarang).
+    // Tautan berkas hanya boleh berupa berkas PRIVAT hasil unggahan peserta di penyimpanan kita.
     if (uploadedDocuments !== undefined && !Array.isArray(uploadedDocuments)) {
       throw new HttpError(400, "Data berkas tidak valid.");
     }
@@ -191,7 +199,7 @@ export const registrationService = {
       buktiSertifikatPelatihanUrl,
       ...(uploadedDocuments || []),
     ].filter((u) => u !== undefined && u !== null && u !== "");
-    if (allDocUrls.length > 20 || !allDocUrls.every(isAllowedDocumentUrl)) {
+    if (allDocUrls.length > 20 || !allDocUrls.every(isPrivateDocumentUrl)) {
       throw new HttpError(
         400,
         "Tautan berkas tidak valid. Silakan unggah ulang berkas Anda.",
@@ -209,6 +217,49 @@ export const registrationService = {
     assertBatchOpen(batch);
     const pricePaid = resolvePrice(batch, selectedPackage, body.pricePaid);
 
+    // Berkas wajib mengikuti paket yang dipilih (aturannya sama dengan formulir). Pemeriksaan di
+    // browser bisa dilewati dengan mengirim data langsung ke API, jadi server memeriksanya lagi.
+    if (!ktpUrl) {
+      throw new HttpError(400, "Mohon unggah Scan / Foto KTP Anda (Wajib).");
+    }
+    // Pelatihan berbayar (Juleha, Auditor, Penyelia): pembayaran dilakukan SEBELUM formulir dikirim,
+    // jadi bukti pembayaran wajib dilampirkan. Pelatihan gratis (Pendamping) tidak memerlukannya.
+    if (pricePaid > 0 && !buktiBayarUrl) {
+      throw new HttpError(
+        400,
+        "Pembayaran dilakukan sebelum mendaftar. Mohon unggah Bukti Pembayaran Anda (Wajib).",
+      );
+    }
+    const pkg = (batch.packages || []).find((p) => p.name === selectedPackage);
+    if (pkg) {
+      if (
+        pkg.requirements?.trainingCertificate &&
+        !buktiSertifikatPelatihanUrl
+      ) {
+        throw new HttpError(
+          400,
+          "Mohon unggah Sertifikat Pelatihan sebelumnya (Wajib untuk skema ini).",
+        );
+      }
+      if (pkg.requirements?.diploma !== false && !buktiIjazahUrl) {
+        throw new HttpError(
+          400,
+          "Mohon unggah Bukti Scan Ijazah Terakhir (Wajib untuk skema ini).",
+        );
+      }
+    }
+
+    // Satu NIK hanya boleh punya satu pendaftaran aktif per angkatan (mencegah kuota habis oleh data ganda)
+    if (await dbService.findActiveRegistration(nikValue, batchId)) {
+      throw new HttpError(
+        409,
+        "Pendaftaran dengan NIK ini sudah tercatat pada angkatan tersebut. Jika Anda merasa belum pernah mendaftar, silakan hubungi admin.",
+      );
+    }
+
+    // Dibuat sebelum slot diambil, supaya kalau gagal tidak ada slot yang perlu dikembalikan
+    const registrationCode = await generateUniqueRegistrationCode();
+
     // Ambil slot secara atomik; gagal berarti kuota baru saja penuh / batch ditutup
     if (!(await reserveSlot(trainingId, batchId, Number(batch.quota || 0))))
       throw FULL_ERROR();
@@ -216,14 +267,14 @@ export const registrationService = {
     let registration;
     try {
       registration = await dbService.createRegistration({
+        registrationCode,
         fullName,
-        email,
-        phone,
+        phone: phoneDigits,
         birthPlaceDate,
         address,
         province,
         city,
-        nik: nik || "",
+        nik: nikValue,
         education,
         institution: institution || "Tidak Ada",
         trainingId,
@@ -242,11 +293,10 @@ export const registrationService = {
       throw err;
     }
 
-    // Notifikasi email tidak menghalangi respons
+    // Notifikasi email ke admin tidak menghalangi respons
     sendRegistrationNotification({
       fullName,
-      email,
-      phone,
+      phone: phoneDigits,
       trainingTitle: training.title,
       batchName: batch.name,
       selectedPackage,
@@ -255,7 +305,12 @@ export const registrationService = {
       console.error("[Email] Registration notification error:", err),
     );
 
-    return registration;
+    // Respons publik hanya berisi yang dibutuhkan peserta, bukan seluruh data pribadi
+    return {
+      registrationCode: registration.registrationCode,
+      status: registration.status,
+      createdAt: registration.createdAt,
+    };
   },
 
   /** Mengambil isi satu dokumen pendaftar (hanya dipanggil dari route khusus petugas/admin). */
@@ -285,11 +340,35 @@ export const registrationService = {
     }
   },
 
-  async updateStatus(id: string, status: string) {
+  async updateStatus(
+    id: string,
+    status: string,
+    note?: unknown,
+    actor?: string,
+  ) {
     if (!STATUSES.includes(status as (typeof STATUSES)[number])) {
       throw new HttpError(400, "Status tidak valid.");
     }
-    const updated = await dbService.updateRegistration(id, { status } as any);
+    const cleanNote = typeof note === "string" ? note.trim() : "";
+    if (cleanNote.length > NOTE_MAX) {
+      throw new HttpError(400, `Catatan maksimal ${NOTE_MAX} karakter.`);
+    }
+    // "Menunggu perbaikan" wajib punya catatan agar petugas lain tahu apa yang harus diperbaiki.
+    if (status === "revision" && !cleanNote) {
+      throw new HttpError(
+        400,
+        "Catatan wajib diisi agar admin/petugas tahu data apa yang perlu diperbaiki.",
+      );
+    }
+    // Catatan hanya berlaku untuk ditolak / menunggu perbaikan; status lain menghapusnya.
+    const keepNote =
+      (status === "rejected" || status === "revision") && cleanNote !== "";
+    const updated = await dbService.updateRegistration(id, {
+      status,
+      statusNote: keepNote ? cleanNote : "",
+      statusNoteBy: keepNote ? (actor ?? "") : "",
+      statusNoteAt: keepNote ? new Date().toISOString() : "",
+    } as any);
     if (!updated) throw new HttpError(404, "Data registrasi tidak ditemukan.");
     return updated;
   },

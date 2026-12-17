@@ -1,18 +1,32 @@
 import React, { useState, useMemo } from "react";
-import { Eye, CheckCircle, XCircle, Trash, FileDown } from "lucide-react";
+import {
+  Eye,
+  CheckCircle,
+  XCircle,
+  Trash,
+  FileDown,
+  Search,
+  MessageCircle,
+  RotateCcw,
+} from "lucide-react";
 import toast from "react-hot-toast";
-import { IRegistration, ITraining } from "../../../../types";
+import {
+  IRegistration,
+  ITraining,
+  RegistrationStatus,
+} from "../../../../types";
 import { StatusBadge } from "../common/StatusBadge";
 import { EmptyState } from "../common/EmptyState";
 import { exportRegistrationsCsv } from "../../utils/exportRegistrationsCsv";
 import { getTrainingTitle, getBatchName } from "../../utils/registrationLookup";
 import { openRegistrationDocument } from "../../utils/openDocument";
+import { getParticipantWhatsAppUrl } from "../../utils/registrationWhatsApp";
 
 interface Props {
   registrations: IRegistration[];
   trainings: ITraining[];
   onViewDetail: (reg: IRegistration) => void;
-  onStatusUpdate: (id: string, status: "approved" | "rejected") => void;
+  onStatusUpdate: (id: string, status: RegistrationStatus) => void;
   onDelete: (id: string) => void;
 }
 
@@ -29,17 +43,22 @@ export const RegistrationsTab: React.FC<Props> = ({
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterTraining, setFilterTraining] = useState("all");
   const [filterBatch, setFilterBatch] = useState("all");
+  const [search, setSearch] = useState("");
 
-  const filtered = useMemo(
-    () =>
-      registrations.filter(
-        (r) =>
-          (filterStatus === "all" || r.status === filterStatus) &&
-          (filterTraining === "all" || r.trainingId === filterTraining) &&
-          (filterBatch === "all" || r.batchId === filterBatch),
-      ),
-    [registrations, filterStatus, filterTraining, filterBatch],
-  );
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return registrations.filter(
+      (r) =>
+        (filterStatus === "all" || r.status === filterStatus) &&
+        (filterTraining === "all" || r.trainingId === filterTraining) &&
+        (filterBatch === "all" || r.batchId === filterBatch) &&
+        // Cari berdasarkan kode pendaftaran, nama, email, atau nomor telepon
+        (q === "" ||
+          [r.registrationCode, r.fullName, r.email, r.phone].some((v) =>
+            (v ?? "").toLowerCase().includes(q),
+          )),
+    );
+  }, [registrations, filterStatus, filterTraining, filterBatch, search]);
 
   // Opsi dropdown angkatan mengikuti program yang dipilih
   const batchOptions = useMemo(
@@ -60,22 +79,19 @@ export const RegistrationsTab: React.FC<Props> = ({
     [trainings, filterTraining],
   );
 
+  // Satu berkas berisi persis baris yang sedang tampil di tabel (sesuai semua filter & pencarian)
   const handleExport = () => {
-    if (registrations.length === 0) {
-      toast.error("Tidak ada data registrasi untuk diekspor.");
-      return;
-    }
-    const count = exportRegistrationsCsv(trainings, registrations, {
+    const count = exportRegistrationsCsv(trainings, filtered, {
       status: filterStatus,
       trainingId: filterTraining,
       batchId: filterBatch,
     });
     if (count === 0) {
-      toast.error(
-        "Tidak ada data registrasi yang cocok untuk kriteria ekspor ini.",
-      );
+      toast.error("Tidak ada data peserta yang cocok dengan filter saat ini.");
     } else {
-      toast.success(`Berhasil mengunduh ${count} berkas CSV terpisah!`);
+      toast.success(
+        `Berhasil mengunduh ${count} data peserta dalam 1 berkas CSV.`,
+      );
     }
   };
 
@@ -93,6 +109,7 @@ export const RegistrationsTab: React.FC<Props> = ({
             >
               <option value="all">Semua Status</option>
               <option value="pending">Pending</option>
+              <option value="revision">Menunggu Perbaikan</option>
               <option value="approved">Approved</option>
               <option value="rejected">Rejected</option>
             </select>
@@ -134,6 +151,17 @@ export const RegistrationsTab: React.FC<Props> = ({
           </div>
         </div>
 
+        <div className="relative w-full sm:w-64">
+          <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Cari pendaftar"
+            className="w-full border border-slate-300 rounded pl-8 pr-2 py-1.5 bg-slate-50 outline-none"
+          />
+        </div>
+
         <button
           onClick={handleExport}
           className="w-full sm:w-auto flex items-center justify-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2.5 rounded-lg text-xs tracking-wider uppercase shadow-xs cursor-pointer"
@@ -167,9 +195,14 @@ export const RegistrationsTab: React.FC<Props> = ({
                     className="border-b border-slate-100 hover:bg-slate-50"
                   >
                     <td className="p-3 font-bold text-slate-900">
+                      {r.registrationCode && (
+                        <div className="font-mono text-[10px] font-bold text-[#003da5] tracking-wider select-all">
+                          {r.registrationCode}
+                        </div>
+                      )}
                       <div>{r.fullName}</div>
                       <div className="text-slate-400 font-mono text-[10px] font-normal mt-0.5">
-                        {r.email} | {r.phone}
+                        {r.phone}
                       </div>
                     </td>
                     <td className="p-3 text-slate-500 font-semibold">
@@ -205,6 +238,17 @@ export const RegistrationsTab: React.FC<Props> = ({
                     </td>
                     <td className="p-3">
                       <StatusBadge status={r.status} />
+                      {/* Catatan internal: alasan ditolak / data yang perlu diperbaiki */}
+                      {r.statusNote &&
+                        (r.status === "rejected" ||
+                          r.status === "revision") && (
+                          <div
+                            className="mt-1 max-w-[180px] text-[10px] leading-snug text-slate-500 line-clamp-2"
+                            title={`Catatan${r.statusNoteBy ? ` (${r.statusNoteBy})` : ""}: ${r.statusNote}`}
+                          >
+                            {r.statusNote}
+                          </div>
+                        )}
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex justify-end gap-1.5 items-center font-bold">
@@ -217,11 +261,31 @@ export const RegistrationsTab: React.FC<Props> = ({
                           <span className="text-[10px]">Detail</span>
                         </button>
                         <button
+                          onClick={() =>
+                            window.open(
+                              getParticipantWhatsAppUrl(r, trainings),
+                              "_blank",
+                              "noopener,noreferrer",
+                            )
+                          }
+                          className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded cursor-pointer"
+                          title="Chat peserta lewat WhatsApp"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                        </button>
+                        <button
                           onClick={() => onStatusUpdate(r._id, "approved")}
                           className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded cursor-pointer"
                           title="Setujui pendaftaran"
                         >
                           <CheckCircle className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => onStatusUpdate(r._id, "revision")}
+                          className="p-1.5 text-orange-500 hover:bg-orange-50 rounded cursor-pointer"
+                          title="Minta perbaikan data (menunggu perbaikan)"
+                        >
+                          <RotateCcw className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => onStatusUpdate(r._id, "rejected")}

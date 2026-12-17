@@ -12,6 +12,17 @@ export const OFFICE_TITLE = "Kantor Administrasi & Klinik Konsultasi";
 export const OFFICE_ADDRESS =
   "Halal Center UMP, Jl. KH. Ahmad Dahlan, Dukuhwaluh, Purwokerto, Banyumas, Jawa Tengah 53182";
 
+/**
+ * Rekening pembayaran pelatihan berbayar (Juleha, Auditor, Penyelia).
+ * Isi ketiganya agar rekening tampil di formulir pendaftaran. Jika ada yang
+ * kosong, formulir menampilkan tombol WhatsApp untuk menanyakan rekening ke admin.
+ */
+export const PAYMENT_ACCOUNT = {
+  bank: "Bank Mandiri", // contoh: "Bank Syariah Indonesia (BSI)"
+  accountNumber: "180-00-1309326-7", // contoh: "1234567890"
+  accountName: "Diniatik", // nama pemilik rekening
+};
+
 /** Pesan pembuka bawaan jika pengunjung membuka chat tanpa memilih topik. */
 export const DEFAULT_WHATSAPP_MESSAGE =
   "Assalamualaikum Sentra Halal UMP, saya ingin berkonsultasi.";

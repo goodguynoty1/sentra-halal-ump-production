@@ -51,7 +51,13 @@ export const PackageSelector: React.FC<Props> = ({
               </span>
             </div>
           </div>
-          <span className="text-[#003da5] font-black text-xs shrink-0 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg font-mono">
+          <span
+            className={`font-black text-xs shrink-0 px-2.5 py-1.5 rounded-lg font-mono border ${
+              pkg.price === 0
+                ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                : "text-[#003da5] bg-white border-slate-200"
+            }`}
+          >
             {formatRupiah(pkg.price)}
           </span>
         </div>

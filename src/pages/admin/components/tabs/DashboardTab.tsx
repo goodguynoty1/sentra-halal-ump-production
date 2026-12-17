@@ -7,6 +7,7 @@ import {
   Image as ImageIcon,
   FileCheck,
   Layers,
+  RotateCcw,
 } from "lucide-react";
 import {
   IContact,
@@ -51,6 +52,12 @@ export const DashboardTab: React.FC<Props> = ({
       color: "bg-amber-50 text-amber-600",
     },
     {
+      label: "Menunggu Perbaikan",
+      value: registrations.filter((r) => r.status === "revision").length,
+      icon: RotateCcw,
+      color: "bg-orange-50 text-orange-600",
+    },
+    {
       label: "Berita Kabar",
       value: news.length,
       icon: Newspaper,
@@ -85,7 +92,7 @@ export const DashboardTab: React.FC<Props> = ({
       {/* Kartu statistik */}
       <div
         className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
-          SHOW_ADMIN_CONTACTS ? "xl:grid-cols-6" : "xl:grid-cols-5"
+          SHOW_ADMIN_CONTACTS ? "xl:grid-cols-4" : "xl:grid-cols-6"
         } gap-6 text-slate-800`}
       >
         {stats.map(({ label, value, icon: Icon, color }) => (

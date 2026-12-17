@@ -72,7 +72,13 @@ router.put(
   "/:id/status",
   ...staffOnly,
   handle(
-    (req) => registrationService.updateStatus(req.params.id, req.body.status),
+    (req) =>
+      registrationService.updateStatus(
+        req.params.id,
+        req.body.status,
+        req.body.note,
+        (req as AuthenticatedRequest).user?.username,
+      ),
     "Gagal memperbarui status registrasi",
   ),
 );

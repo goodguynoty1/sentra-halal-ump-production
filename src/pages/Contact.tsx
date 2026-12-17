@@ -90,7 +90,7 @@ export const Contact: React.FC = () => {
             Hubungi Kami
           </span>
           <h1 className="font-heading text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
-            Konsultasi Langsung via WhatsApp
+            Konsultasi Gratis
           </h1>
           <p className="text-slate-500 text-xs sm:text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
             Butuh bimbingan sertifikasi halal, info pelatihan, atau ingin
@@ -286,7 +286,7 @@ export const Contact: React.FC = () => {
             <p className="text-xs text-slate-500 leading-relaxed px-2">
               Ingin konsultasi tatap muka? Silakan mampir ke kantor kami di
               lingkungan kampus Universitas Muhammadiyah Purwokerto bersama
-              konsultan jaminan produk halal (SPJH).
+              konsultan jaminan produk halal (SJPH).
             </p>
           </div>
         </Reveal>

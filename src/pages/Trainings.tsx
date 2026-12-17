@@ -32,7 +32,7 @@ export const Trainings: React.FC = () => {
       <PageBanner
         eyebrow="Edukasi Sertifikasi"
         title="Program Pelatihan Sentra Halal UMP"
-        description="Ikuti bimbingan teknis intensif dan kelas pelatihan bersertifikasi resmi di bawah instruktur ahli LPPOM MUI dan BPJPH Kementerian Agama RI."
+        description="Ikuti bimbingan teknis intensif dan kelas pelatihan bersertifikasi resmi di bawah Badan Penyelenggara Jamin Produk Halal (BPJPH) "
       />
 
       <section className="max-w-7xl mx-auto px-4 py-14">

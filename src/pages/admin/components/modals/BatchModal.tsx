@@ -165,7 +165,6 @@ export const BatchModal: React.FC<Props> = ({
             type="text"
             required
             className="w-full border rounded p-2.5 outline-none"
-            placeholder="Contoh: Angkatan XII - Kelas Online Zoom"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -392,7 +391,6 @@ export const BatchModal: React.FC<Props> = ({
                           </label>
                           <input
                             type="url"
-                            placeholder="https://chat.whatsapp.com/..."
                             value={active.whatsappGroupLink || ""}
                             onChange={(e) =>
                               patchByName(master.name, {

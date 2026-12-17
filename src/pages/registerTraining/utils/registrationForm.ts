@@ -6,7 +6,6 @@ import { PackageRequirements } from "./packageRequirements";
 export interface RegistrationForm {
   fullName: string;
   nik: string;
-  email: string;
   birthPlaceDate: string;
   waNumber: string;
   institution: string;
@@ -19,7 +18,6 @@ export interface RegistrationForm {
 export const INITIAL_FORM: RegistrationForm = {
   fullName: "",
   nik: "",
-  email: "",
   birthPlaceDate: "",
   waNumber: "",
   institution: "",
@@ -41,7 +39,6 @@ export const validateRegistration = (
   const {
     fullName,
     nik,
-    email,
     birthPlaceDate,
     address,
     province,
@@ -53,7 +50,6 @@ export const validateRegistration = (
   if (
     !fullName ||
     !nik ||
-    !email ||
     !birthPlaceDate ||
     !address ||
     !province ||
@@ -81,8 +77,8 @@ export const validateRegistration = (
     return "Nomor WhatsApp harus berupa angka valid.";
 
   if (!urls.ktp) return "Mohon unggah scan/foto KTP Anda (Wajib).";
-  if (!urls.bayar)
-    return "Mohon unggah Bukti Pembayaran pendaftaran Anda (Wajib).";
+  if (req.payment && !urls.bayar)
+    return "Pembayaran dilakukan sebelum mendaftar. Mohon unggah Bukti Pembayaran Anda (Wajib).";
   if (req.trainingCertificate && !urls.sertifikat)
     return "Mohon unggah Sertifikat Pelatihan sebelumnya untuk skema Uji Kompetensi (UKOM).";
   if (req.diploma && !urls.ijazah)

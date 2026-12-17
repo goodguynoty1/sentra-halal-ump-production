@@ -37,8 +37,10 @@ export function createRepository<T extends { _id: string }>(
 ) {
   const { model, file } = cfg;
   const imageFields = cfg.imageFields ?? [];
-  const urlsOf = (doc: T | null) =>
-    imageFields.flatMap((f) => toUrls(doc?.[f]));
+  // Tanpa duplikat: satu berkas bisa tercatat di kolom bernama dan di uploadedDocuments sekaligus
+  const urlsOf = (doc: T | null) => [
+    ...new Set(imageFields.flatMap((f) => toUrls(doc?.[f]))),
+  ];
 
   const getAll = (): Promise<T[]> =>
     runWithFallback(

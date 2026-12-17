@@ -35,7 +35,15 @@ const registrations = createRepository<IRegistration>({
   model: MongoRegistration,
   file: "registrations.json",
   sortNewest: true,
-  imageFields: ["uploadedDocuments"],
+  // Semua kolom berkas harus ikut dibersihkan saat data dihapus, bukan hanya uploadedDocuments
+  imageFields: [
+    "uploadedDocuments",
+    "ktpUrl",
+    "buktiBayarUrl",
+    "buktiSertifikatPelatihanUrl",
+    "buktiInstagramUrl",
+    "buktiIjazahUrl",
+  ],
   onCreate: (now) => ({ status: "pending", createdAt: now }),
 });
 
@@ -90,6 +98,13 @@ export const dbService = {
   // registrations
   getRegistrations: registrations.getAll,
   getRegistrationById: registrations.getById,
+  findRegistrationByCode: (registrationCode: string) =>
+    registrations.findOne({ registrationCode }),
+  // Pendaftaran yang masih berlaku (menunggu, menunggu perbaikan, atau disetujui); yang ditolak boleh mendaftar ulang
+  findActiveRegistration: async (nik: string, batchId: string) =>
+    (await registrations.findOne({ nik, batchId, status: "pending" })) ??
+    (await registrations.findOne({ nik, batchId, status: "revision" })) ??
+    (await registrations.findOne({ nik, batchId, status: "approved" })),
   createRegistration: (
     r: Omit<IRegistration, "_id" | "createdAt" | "status">,
   ) => registrations.create(r),

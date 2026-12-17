@@ -59,8 +59,9 @@ export interface ITraining {
 
 export interface IRegistration {
   _id: string;
+  registrationCode?: string; // data lama (sebelum fitur kode) tidak punya
   fullName: string;
-  email: string;
+  email?: string; // tidak lagi diminta; hanya ada pada data lama
   phone: string;
   birthPlaceDate: string;
   address: string;
@@ -79,7 +80,11 @@ export interface IRegistration {
   buktiInstagramUrl?: string;
   buktiIjazahUrl?: string;
   buktiSertifikatPelatihanUrl?: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "revision"; // revision = menunggu perbaikan
+  // Catatan internal untuk admin/petugas (alasan ditolak / data yang perlu diperbaiki)
+  statusNote?: string;
+  statusNoteBy?: string;
+  statusNoteAt?: string;
   createdAt: string;
 }
 
@@ -107,3 +112,4 @@ export interface IGalleryItem {
   url: string;
   createdAt?: string;
 }
+export type RegistrationStatus = IRegistration["status"];

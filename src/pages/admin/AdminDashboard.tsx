@@ -36,6 +36,11 @@ import { UserModal } from "./components/modals/UserModal";
 import { StaffModal } from "./components/modals/StaffModal";
 import { GalleryModal } from "./components/modals/GalleryModal";
 import { RegistrationDetailModal } from "./components/modals/RegistrationDetailModal";
+import {
+  StatusNoteDialog,
+  NoteStatus,
+} from "./components/modals/StatusNoteDialog";
+import type { RegistrationStatus } from "../../types";
 
 // hooks
 import { useAdminData } from "./hooks/useAdminData";
@@ -97,12 +102,43 @@ export const AdminDashboard: React.FC = () => {
     reload,
     requestConfirm,
     currentUserId: user?.id,
-    onRegistrationStatusChanged: (id, status) =>
+    onRegistrationStatusChanged: (id, status, note) =>
       setSelectedReg((prev) =>
-        prev && prev._id === id ? { ...prev, status } : prev,
+        prev && prev._id === id
+          ? {
+              ...prev,
+              status,
+              // Selaras dengan server: catatan hanya ada untuk ditolak / menunggu perbaikan
+              statusNote: note ?? "",
+              statusNoteBy: note ? user?.username : "",
+              statusNoteAt: note ? new Date().toISOString() : "",
+            }
+          : prev,
       ),
     onRegistrationDeleted: () => setSelectedReg(null),
   });
+
+  // Tolak & Menunggu Perbaikan membuka dialog catatan dulu; Setujui & Pending langsung diproses
+  const [noteTarget, setNoteTarget] = useState<{
+    id: string;
+    status: NoteStatus;
+  } | null>(null);
+
+  const handleStatusRequest = (id: string, status: RegistrationStatus) => {
+    if (status === "rejected" || status === "revision") {
+      setNoteTarget({ id, status });
+    } else {
+      actions.updateRegistrationStatus(id, status);
+    }
+  };
+
+  const noteDialogTarget = (() => {
+    if (!noteTarget) return null;
+    const registration =
+      registrations.find((r) => r._id === noteTarget.id) ??
+      (selectedReg?._id === noteTarget.id ? selectedReg : null);
+    return registration ? { registration, status: noteTarget.status } : null;
+  })();
 
   const handleLogout = () => {
     logout();
@@ -184,7 +220,7 @@ export const AdminDashboard: React.FC = () => {
                 registrations={registrations}
                 trainings={trainings}
                 onViewDetail={setSelectedReg}
-                onStatusUpdate={actions.updateRegistrationStatus}
+                onStatusUpdate={handleStatusRequest}
                 onDelete={actions.deleteRegistration}
               />
             )}
@@ -297,7 +333,21 @@ export const AdminDashboard: React.FC = () => {
         registration={selectedReg}
         trainings={trainings}
         onClose={() => setSelectedReg(null)}
-        onStatusUpdate={actions.updateRegistrationStatus}
+        onStatusUpdate={handleStatusRequest}
+      />
+
+      <StatusNoteDialog
+        target={noteDialogTarget}
+        onClose={() => setNoteTarget(null)}
+        onSubmit={async (note) => {
+          if (!noteTarget) return;
+          const ok = await actions.updateRegistrationStatus(
+            noteTarget.id,
+            noteTarget.status,
+            note,
+          );
+          if (ok) setNoteTarget(null);
+        }}
       />
 
       <ConfirmDialog

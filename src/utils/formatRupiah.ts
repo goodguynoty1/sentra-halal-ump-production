@@ -4,4 +4,6 @@ const formatter = new Intl.NumberFormat("id-ID", {
   minimumFractionDigits: 0,
 });
 
-export const formatRupiah = (value: number): string => formatter.format(value);
+/** Harga 0 ditampilkan sebagai "Gratis", bukan "Rp 0". */
+export const formatRupiah = (value: number): string =>
+  value === 0 ? "Gratis" : formatter.format(value);

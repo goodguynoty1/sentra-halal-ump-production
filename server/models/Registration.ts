@@ -3,8 +3,9 @@ import mongoose, { Schema } from "mongoose";
 
 export interface IRegistration {
   _id: string;
+  registrationCode?: string; // dibuat server; data lama (sebelum fitur ini) tidak punya
   fullName: string;
-  email: string;
+  email?: string; // tidak lagi diminta saat pendaftaran; data lama masih punya
   phone: string;
   birthPlaceDate: string;
   address: string;
@@ -24,13 +25,24 @@ export interface IRegistration {
   buktiBayarUrl?: string;
   buktiInstagramUrl?: string;
   buktiIjazahUrl?: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "revision"; // revision = menunggu perbaikan
+  // Catatan INTERNAL untuk admin/petugas (alasan ditolak / data yang perlu diperbaiki). Tidak dikirim ke peserta.
+  statusNote?: string;
+  statusNoteBy?: string; // username petugas yang menulis catatan
+  statusNoteAt?: string;
   createdAt: string;
 }
 
 const RegistrationSchema = new Schema<IRegistration>({
+  // unique + sparse: kode tidak boleh kembar, tetapi data lama tanpa kode tetap aman
+  registrationCode: {
+    type: String,
+    required: false,
+    unique: true,
+    sparse: true,
+  },
   fullName: { type: String, required: true },
-  email: { type: String, required: true },
+  email: { type: String, required: false },
   phone: { type: String, required: true },
   birthPlaceDate: { type: String, required: true },
   address: { type: String, required: true },
@@ -51,9 +63,12 @@ const RegistrationSchema = new Schema<IRegistration>({
   buktiIjazahUrl: { type: String, required: false },
   status: {
     type: String,
-    enum: ["pending", "approved", "rejected"],
+    enum: ["pending", "approved", "rejected", "revision"],
     default: "pending",
   },
+  statusNote: { type: String, default: "" },
+  statusNoteBy: { type: String, default: "" },
+  statusNoteAt: { type: String, default: "" },
   createdAt: { type: String, default: () => new Date().toISOString() },
 });
 

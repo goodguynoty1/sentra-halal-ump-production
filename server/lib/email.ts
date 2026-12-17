@@ -17,7 +17,6 @@ function getResend(): Resend | null {
 
 export async function sendRegistrationNotification(data: {
   fullName: string;
-  email: string;
   phone: string;
   trainingTitle: string;
   batchName: string;
@@ -46,7 +45,6 @@ export async function sendRegistrationNotification(data: {
     });
 
   const fullName = escapeHtml(data.fullName);
-  const email = escapeHtml(data.email);
   const phone = escapeHtml(data.phone);
   const trainingTitle = escapeHtml(data.trainingTitle);
   const batchName = escapeHtml(data.batchName);
@@ -104,11 +102,6 @@ export async function sendRegistrationNotification(data: {
             <td style="padding: 8px 0; font-weight: bold; color: #1e293b;">
               ${fullName}
             </td>
-          </tr>
-
-          <tr style="background: #f8fafc;">
-            <td style="padding: 8px 4px; color: #64748b;">Email</td>
-            <td style="padding: 8px 4px; color: #1e293b;">${email}</td>
           </tr>
 
           <tr>

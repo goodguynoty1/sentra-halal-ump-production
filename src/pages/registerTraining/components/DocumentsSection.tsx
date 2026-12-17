@@ -7,6 +7,7 @@ interface Props {
   urls: Record<DocKey, string>;
   uploading: Record<DocKey, boolean>;
   req: PackageRequirements;
+  showCertificate: boolean; // kartu "Sertifikat Pelatihan Sebelumnya" ditampilkan atau tidak
   onUpload: (file: File, key: DocKey) => void;
   onRemove: (key: DocKey) => void;
 }
@@ -15,6 +16,7 @@ export const DocumentsSection: React.FC<Props> = ({
   urls,
   uploading,
   req,
+  showCertificate,
   onUpload,
   onRemove,
 }) => {
@@ -37,7 +39,8 @@ export const DocumentsSection: React.FC<Props> = ({
     {
       key: "bayar",
       title: "Upload Bukti Pembayaran",
-      required: true,
+      required: req.payment,
+      badgeText: "Wajib",
       badgeClass: "bg-gold/10 text-gold-deep",
       buttonText: "Pilih Bukti Transfer",
     },
@@ -75,16 +78,19 @@ export const DocumentsSection: React.FC<Props> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {cards.map(({ key, ...card }) => (
-          <DocumentUploadCard
-            key={key}
-            {...card}
-            url={urls[key]}
-            loading={uploading[key]}
-            onFile={(file) => onUpload(file, key)}
-            onRemove={() => onRemove(key)}
-          />
-        ))}
+        {cards
+          .filter(({ key }) => key !== "bayar" || req.payment)
+          .filter(({ key }) => key !== "sertifikat" || showCertificate)
+          .map(({ key, ...card }) => (
+            <DocumentUploadCard
+              key={key}
+              {...card}
+              url={urls[key]}
+              loading={uploading[key]}
+              onFile={(file) => onUpload(file, key)}
+              onRemove={() => onRemove(key)}
+            />
+          ))}
       </div>
     </div>
   );

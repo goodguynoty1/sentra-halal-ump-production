@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -20,6 +20,7 @@ import { PackageSelector } from "./registerTraining/components/PackageSelector";
 import { DocumentsSection } from "./registerTraining/components/DocumentsSection";
 import { RegistrationSuccess } from "./registerTraining/components/RegistrationSuccess";
 import { InvalidBatchNotice } from "./registerTraining/components/InvalidBatchNotice";
+import { PaymentNotice } from "./registerTraining/components/PaymentNotice";
 import { Reveal } from "../components/motion/Reveal";
 
 export const RegisterTraining: React.FC = () => {
@@ -39,6 +40,13 @@ export const RegisterTraining: React.FC = () => {
   const [selectedName, setSelectedName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [registrationCode, setRegistrationCode] = useState("");
+
+  // Setelah pendaftaran berhasil, halaman sukses jauh lebih pendek dari formulir.
+  // Tanpa ini, posisi scroll tertinggal di bawah dan pengunjung harus menggulir ke atas sendiri.
+  useEffect(() => {
+    if (submitted) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [submitted]);
 
   const setField = <K extends keyof RegistrationForm>(
     key: K,
@@ -67,6 +75,11 @@ export const RegisterTraining: React.FC = () => {
     training?.category === "Juleha" ||
     titleLower.includes("sembelih") ||
     titleLower.includes("juleha");
+  const isPendamping =
+    training?.category === "Pendamping" || titleLower.includes("pendamping");
+  // Pendamping (P3H) tidak punya skema UKOM, jadi sertifikat sebelumnya tidak perlu ditanyakan.
+  // Jika suatu saat admin membuat paket Pendamping yang mewajibkannya, kartunya otomatis muncul.
+  const showCertificate = !isPendamping || req.trainingCertificate;
   const showDegreeHint =
     training?.category === "Auditor" ||
     titleLower.includes("auditor") ||
@@ -83,30 +96,32 @@ export const RegisterTraining: React.FC = () => {
 
     const { urls } = docs;
     const phone = cleanPhone(form.waNumber);
+    // Paket gratis tidak memakai bukti bayar (mis. berkas sisa dari paket lain)
+    const buktiBayar = req.payment ? urls.bayar : "";
+    const sertifikat = showCertificate ? urls.sertifikat : "";
     const documents = [
       urls.ktp,
-      urls.bayar,
-      urls.sertifikat,
+      buktiBayar,
+      sertifikat,
       urls.instagram,
       urls.ijazah,
     ].filter(Boolean);
 
     setIsSubmitting(true);
     try {
-      await api.createRegistration({
+      const result = await api.createRegistration({
         fullName: form.fullName,
         nik: form.nik.trim(),
-        email: form.email,
         phone,
         institution: form.institution,
         trainingId: training?._id || "",
         batchId: batch?.id || "",
         uploadedDocuments: documents,
         ktpUrl: urls.ktp,
-        buktiBayarUrl: urls.bayar,
+        buktiBayarUrl: buktiBayar,
         buktiInstagramUrl: urls.instagram,
         buktiIjazahUrl: urls.ijazah,
-        buktiSertifikatPelatihanUrl: urls.sertifikat,
+        buktiSertifikatPelatihanUrl: sertifikat,
         _birthPlaceDate: form.birthPlaceDate,
         birthPlaceDate: form.birthPlaceDate,
         address: form.address,
@@ -118,6 +133,7 @@ export const RegisterTraining: React.FC = () => {
         pricePaid: currentPackage?.price ?? 0,
       });
 
+      setRegistrationCode(result.registrationCode);
       setSubmitted(true);
       toast.success("Pendaftaran Anda berhasil dikirim ke Pengurus!");
     } catch (err: any) {
@@ -143,6 +159,8 @@ export const RegisterTraining: React.FC = () => {
     if (submitted) {
       return (
         <RegistrationSuccess
+          registrationCode={registrationCode}
+          isFree={!req.payment}
           fullName={form.fullName}
           trainingTitle={training.title}
           batchName={batch.name}
@@ -186,10 +204,19 @@ export const RegisterTraining: React.FC = () => {
             onSelect={setSelectedName}
           />
 
+          {req.payment && currentPackage && (
+            <PaymentNotice
+              packageName={currentPackage.name}
+              price={currentPackage.price}
+              trainingTitle={training.title}
+            />
+          )}
+
           <DocumentsSection
             urls={docs.urls}
             uploading={docs.uploading}
             req={req}
+            showCertificate={showCertificate}
             onUpload={docs.upload}
             onRemove={docs.remove}
           />
@@ -233,7 +260,9 @@ export const RegisterTraining: React.FC = () => {
           <span>Kembali ke Pelatihan</span>
         </button>
 
-        <Reveal immediate delay={0.1}>{renderBody()}</Reveal>
+        <Reveal immediate delay={0.1}>
+          {renderBody()}
+        </Reveal>
       </div>
     </div>
   );

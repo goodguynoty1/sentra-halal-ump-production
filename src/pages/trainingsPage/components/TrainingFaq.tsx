@@ -5,7 +5,7 @@ import { Reveal, stagger } from "../../../components/motion/Reveal";
 const FAQS = [
   {
     q: "Bagaimana memproses pembayaran pelatihan?",
-    a: "Detail rekening dan tata cara pembayaran akan diinfokan admin melalui email resmi / WhatsApp setelah berkas Anda disetujui dalam validasi pendaftaran awal.",
+    a: "Untuk pelatihan berbayar (Juleha, Auditor, dan Penyelia Halal), pembayaran dilakukan sebelum Anda mengirim formulir pendaftaran. Lakukan transfer sesuai paket yang dipilih, lalu unggah bukti pembayaran pada formulir; formulir tidak dapat dikirim tanpa bukti tersebut. Jika belum mengetahui nomor rekening, hubungi admin melalui WhatsApp.",
   },
   {
     q: "Apakah penyelia halal wajib muslim?",
@@ -33,14 +33,14 @@ export const TrainingFaq: React.FC = () => (
       <div className="space-y-5">
         {FAQS.map(({ q, a }, i) => (
           <Reveal key={q} delay={stagger(i, 3, 0.1)}>
-          <div className="p-6 rounded-3xl bg-slate-50 border border-slate-100/80 space-y-1.5">
-            <h4 className="font-bold text-slate-800 text-sm sm:text-base">
-              {q}
-            </h4>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              {a}
-            </p>
-          </div>
+            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-100/80 space-y-1.5">
+              <h4 className="font-bold text-slate-800 text-sm sm:text-base">
+                {q}
+              </h4>
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                {a}
+              </p>
+            </div>
           </Reveal>
         ))}
       </div>

@@ -56,6 +56,22 @@ export function isAllowedDocumentUrl(url: unknown): boolean {
   return url.startsWith("/uploads/");
 }
 
+/**
+ * Berkas yang boleh dilampirkan pada pendaftaran: hanya berkas PRIVAT hasil unggahan peserta.
+ * Gambar situs (berita, galeri, staf) atau berkas publik lain ditolak, sehingga data pribadi
+ * tidak pernah menunjuk ke berkas yang bisa dibuka siapa saja lewat URL.
+ */
+export function isPrivateDocumentUrl(url: unknown): boolean {
+  if (!isAllowedDocumentUrl(url)) return false;
+  if (!isCloudinaryConfigured) return true; // mode simulasi: "/uploads/..."
+  const asset = parseCloudinaryUrl(url as string);
+  return (
+    !!asset &&
+    asset.deliveryType === "authenticated" &&
+    asset.publicId.startsWith("sentra-halal-ump/private-documents/")
+  );
+}
+
 export interface UploadOptions {
   /** Berkas privat: tidak bisa dibuka hanya dengan URL-nya (wajib bertanda tangan dari server). */
   private?: boolean;

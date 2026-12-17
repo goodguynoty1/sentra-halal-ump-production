@@ -1,16 +1,21 @@
 import React from "react";
-import { IRegistration, ITraining } from "../../../../types";
+import {
+  IRegistration,
+  ITraining,
+  RegistrationStatus,
+} from "../../../../types";
 import { ModalShell } from "../common/ModalShell";
 import { StatusBadge } from "../common/StatusBadge";
 import { formatRupiah } from "../../../../utils/formatRupiah";
 import { getTrainingTitle, getBatchName } from "../../utils/registrationLookup";
 import { openRegistrationDocument } from "../../utils/openDocument";
+import { getParticipantWhatsAppUrl } from "../../utils/registrationWhatsApp";
 
 interface Props {
   registration: IRegistration | null; // null = modal tertutup
   trainings: ITraining[];
   onClose: () => void;
-  onStatusUpdate: (id: string, status: "approved" | "rejected") => void;
+  onStatusUpdate: (id: string, status: RegistrationStatus) => void;
 }
 
 const InfoField: React.FC<{
@@ -107,6 +112,53 @@ export const RegistrationDetailModal: React.FC<Props> = ({
           <StatusBadge status={reg.status} />
         </div>
 
+        {/* Catatan internal untuk admin/petugas */}
+        {reg.statusNote &&
+          (reg.status === "rejected" || reg.status === "revision") && (
+            <div
+              className={`p-3 rounded-xl border space-y-1 ${
+                reg.status === "rejected"
+                  ? "bg-rose-50 border-rose-200"
+                  : "bg-orange-50 border-orange-200"
+              }`}
+            >
+              <span
+                className={`text-[9px] uppercase font-mono font-bold tracking-wider block ${
+                  reg.status === "rejected"
+                    ? "text-rose-700"
+                    : "text-orange-700"
+                }`}
+              >
+                {reg.status === "rejected"
+                  ? "Alasan Ditolak"
+                  : "Yang Perlu Diperbaiki"}{" "}
+                · catatan untuk admin/petugas
+              </span>
+              <p className="text-slate-800 whitespace-pre-wrap">
+                {reg.statusNote}
+              </p>
+              {(reg.statusNoteBy || reg.statusNoteAt) && (
+                <span className="text-[10px] text-slate-400 block">
+                  {reg.statusNoteBy ? `oleh ${reg.statusNoteBy}` : ""}
+                  {reg.statusNoteBy && reg.statusNoteAt ? " · " : ""}
+                  {reg.statusNoteAt
+                    ? new Date(reg.statusNoteAt).toLocaleString("id-ID")
+                    : ""}
+                </span>
+              )}
+            </div>
+          )}
+
+        {/* Kode pendaftaran */}
+        {reg.registrationCode && (
+          <div className="flex justify-between items-center bg-amber-50 p-3 rounded-xl border border-amber-200">
+            <span className="font-bold text-amber-900">Kode Pendaftaran:</span>
+            <span className="font-mono font-black text-slate-900 tracking-wider select-all">
+              {reg.registrationCode}
+            </span>
+          </div>
+        )}
+
         {/* Biodata */}
         <div className="space-y-3">
           <SectionTitle>👤 Biodata Lengkap Peserta</SectionTitle>
@@ -121,6 +173,16 @@ export const RegistrationDetailModal: React.FC<Props> = ({
               <span className="font-mono font-bold text-emerald-700">
                 {reg.phone || "-"}
               </span>
+              {reg.phone && (
+                <a
+                  href={getParticipantWhatsAppUrl(reg, trainings)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wide"
+                >
+                  💬 Chat WhatsApp
+                </a>
+              )}
             </InfoField>
             <InfoField label="Alamat Lengkap" wide>
               {reg.address || "-"}
@@ -132,7 +194,8 @@ export const RegistrationDetailModal: React.FC<Props> = ({
                 {reg.education || "-"}
               </span>
             </InfoField>
-            <InfoField label="Email">{reg.email}</InfoField>
+            {/* Email tidak lagi diminta; hanya tampil untuk data pendaftar lama */}
+            {reg.email && <InfoField label="Email">{reg.email}</InfoField>}
             <InfoField label="Instansi / Lembaga / Usaha" wide>
               <span className="font-bold">{reg.institution}</span>
             </InfoField>
@@ -156,7 +219,9 @@ export const RegistrationDetailModal: React.FC<Props> = ({
             </InfoField>
             <InfoField label="Beban Biaya Registrasi" wide>
               <span className="text-amber-800 font-heading font-black text-sm">
-                {reg.pricePaid ? formatRupiah(reg.pricePaid) : "Rp -"}
+                {typeof reg.pricePaid === "number"
+                  ? formatRupiah(reg.pricePaid)
+                  : "Rp -"}
               </span>
             </InfoField>
           </div>
@@ -245,11 +310,21 @@ export const RegistrationDetailModal: React.FC<Props> = ({
         </button>
         <button
           type="button"
-          onClick={() => onStatusUpdate(reg._id, "rejected")}
-          disabled={reg.status === "rejected"}
-          className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg transition-colors cursor-pointer text-xs disabled:opacity-40"
+          onClick={() => onStatusUpdate(reg._id, "revision")}
+          className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-lg transition-colors cursor-pointer text-xs"
         >
-          Tolak (Reject)
+          {reg.status === "revision"
+            ? "Ubah Catatan Perbaikan"
+            : "Minta Perbaikan"}
+        </button>
+        <button
+          type="button"
+          onClick={() => onStatusUpdate(reg._id, "rejected")}
+          className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-lg transition-colors cursor-pointer text-xs"
+        >
+          {reg.status === "rejected"
+            ? "Ubah Alasan Penolakan"
+            : "Tolak (Reject)"}
         </button>
         <button
           type="button"
