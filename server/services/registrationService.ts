@@ -1,6 +1,12 @@
 import { dbService } from "../database";
 import { sendRegistrationNotification } from "../lib/email";
 import {
+  INVALID_PHONE_MESSAGE,
+  normalizeIndonesianMobile,
+  validateBirthDate,
+  validateNik,
+} from "../../shared/identityValidation";
+import {
   fetchStoredDocument,
   isOwnCloudinaryUrl,
   isPrivateDocumentUrl,
@@ -103,7 +109,8 @@ export const registrationService = {
     const {
       fullName,
       phone,
-      birthPlaceDate,
+      birthPlace,
+      birthDate,
       address,
       province,
       city,
@@ -129,7 +136,8 @@ export const registrationService = {
     if (
       !fullName ||
       !phone ||
-      !birthPlaceDate ||
+      !birthPlace ||
+      !birthDate ||
       !address ||
       !province ||
       !city ||
@@ -148,7 +156,8 @@ export const registrationService = {
     const textFields: Record<string, number> = {
       fullName: 150,
       phone: 25,
-      birthPlaceDate: 150,
+      birthPlace: 100,
+      birthDate: 10,
       address: 500,
       province: 100,
       city: 100,
@@ -168,15 +177,30 @@ export const registrationService = {
         );
       }
     }
-    // NIK wajib (teks, bukan angka, agar 16 digit tidak terpotong) dan harus 16 digit
-    if (typeof nik !== "string" || !/^\d{16}$/.test(nik.trim())) {
+    // Tempat & tanggal lahir dipisah agar datanya rapi; tanggal disimpan sebagai YYYY-MM-DD
+    const birthPlaceValue = String(birthPlace).trim();
+    if (!/^[\p{L}\s.,'-]{2,100}$/u.test(birthPlaceValue)) {
+      throw new HttpError(
+        400,
+        "Tempat lahir tidak valid. Tulis nama kota/kabupaten dengan huruf.",
+      );
+    }
+    const birthDateError = validateBirthDate(String(birthDate));
+    if (birthDateError) throw new HttpError(400, birthDateError);
+
+    // NIK wajib berupa teks (bukan angka, agar 16 digit tidak terpotong), memiliki kode wilayah
+    // yang wajar, dan cocok dengan tanggal lahir. Ini membuat NIK asal-asalan tertolak.
+    if (typeof nik !== "string") {
       throw new HttpError(400, "NIK harus 16 digit angka.");
     }
     const nikValue = nik.trim();
-    // Nomor telepon disimpan sebagai angka saja (8-15 digit)
+    const nikError = validateNik(nikValue, String(birthDate));
+    if (nikError) throw new HttpError(400, nikError);
+
+    // Nomor WhatsApp: hanya nomor seluler Indonesia; disimpan sebagai angka saja
     const phoneDigits = String(phone).replace(/[\s()+-]/g, "");
-    if (!/^\d{8,15}$/.test(phoneDigits)) {
-      throw new HttpError(400, "Nomor telepon tidak valid.");
+    if (!normalizeIndonesianMobile(phoneDigits)) {
+      throw new HttpError(400, INVALID_PHONE_MESSAGE);
     }
     for (const v of [trainingId, batchId, selectedPackage]) {
       if (typeof v !== "string" || v.length > 200) {
@@ -270,7 +294,8 @@ export const registrationService = {
         registrationCode,
         fullName,
         phone: phoneDigits,
-        birthPlaceDate,
+        birthPlace: birthPlaceValue,
+        birthDate,
         address,
         province,
         city,
@@ -363,13 +388,51 @@ export const registrationService = {
     // Catatan hanya berlaku untuk ditolak / menunggu perbaikan; status lain menghapusnya.
     const keepNote =
       (status === "rejected" || status === "revision") && cleanNote !== "";
+    const current = await dbService.getRegistrationById(id);
+    if (!current) throw new HttpError(404, "Data registrasi tidak ditemukan.");
+
+    // Pendaftaran yang ditolak tidak lagi memakai kursi batch. Perpindahan status yang
+    // melewati batas "ditolak" mengubah jumlah kursi terpakai.
+    const holdsSlotNow = current.status !== "rejected";
+    const willHoldSlot = status !== "rejected";
+    const reactivating = !holdsSlotNow && willHoldSlot;
+
+    // Mengaktifkan kembali yang sempat ditolak: kursi diambil lagi dan bisa gagal bila sudah penuh.
+    // Batas "open/closed" diabaikan agar admin tetap bisa memperbaiki salah tolak setelah batch ditutup.
+    if (reactivating) {
+      const training = await dbService.getTrainingById(current.trainingId);
+      const batch = training?.batches?.find((b) => b.id === current.batchId);
+      const reserved =
+        !!batch &&
+        (await reserveSlot(
+          current.trainingId,
+          current.batchId,
+          Number(batch.quota || 0),
+          { requireOpen: false },
+        ));
+      if (!reserved) {
+        throw new HttpError(
+          409,
+          "Kuota batch ini sudah penuh, sehingga pendaftaran yang ditolak belum bisa diaktifkan kembali. Tambah kuota batch atau kosongkan kursi lebih dulu.",
+        );
+      }
+    }
+
     const updated = await dbService.updateRegistration(id, {
       status,
       statusNote: keepNote ? cleanNote : "",
       statusNoteBy: keepNote ? (actor ?? "") : "",
       statusNoteAt: keepNote ? new Date().toISOString() : "",
     } as any);
-    if (!updated) throw new HttpError(404, "Data registrasi tidak ditemukan.");
+    if (!updated) {
+      if (reactivating) await releaseSlot(current.trainingId, current.batchId); // batalkan kursi yang tadi diambil
+      throw new HttpError(404, "Data registrasi tidak ditemukan.");
+    }
+
+    // Baru ditolak: kursi dikembalikan ke batch
+    if (holdsSlotNow && !willHoldSlot) {
+      await releaseSlot(current.trainingId, current.batchId);
+    }
     return updated;
   },
 
@@ -381,7 +444,10 @@ export const registrationService = {
     if (!(await dbService.deleteRegistration(id))) {
       throw new HttpError(404, "Data registrasi tidak ditemukan.");
     }
-    await releaseSlot(registration.trainingId, registration.batchId); // kuota kembali
+    // Yang berstatus ditolak sudah mengembalikan kursinya saat ditolak, jangan dikembalikan dua kali
+    if (registration.status !== "rejected") {
+      await releaseSlot(registration.trainingId, registration.batchId); // kuota kembali
+    }
     return { message: "Data registrasi berhasil dihapus." };
   },
 };

@@ -63,7 +63,9 @@ export interface IRegistration {
   fullName: string;
   email?: string; // tidak lagi diminta; hanya ada pada data lama
   phone: string;
-  birthPlaceDate: string;
+  birthPlace?: string; // tempat lahir
+  birthDate?: string; // tanggal lahir, format YYYY-MM-DD
+  birthPlaceDate?: string; // data lama: tempat & tanggal lahir dalam satu teks
   address: string;
   province: string;
   city: string;

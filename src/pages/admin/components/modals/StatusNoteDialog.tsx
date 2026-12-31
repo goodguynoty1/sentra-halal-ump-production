@@ -21,6 +21,7 @@ const COPY: Record<
     required: boolean;
     button: string;
     buttonClass: string;
+    quotaNote?: string; // dampak ke kuota batch
   }
 > = {
   rejected: {
@@ -30,6 +31,8 @@ const COPY: Record<
       "Contoh: KTP buram dan NIK tidak terbaca, bukti bayar tidak sesuai nominal.",
     required: false,
     button: "Tolak Pendaftaran",
+    quotaNote:
+      "Menolak pendaftaran mengembalikan satu kuota ke batch. Jika kelak diaktifkan kembali, kuota diambil lagi dan hanya berhasil bila masih tersisa.",
     buttonClass: "bg-rose-600 hover:bg-rose-700",
   },
   revision: {
@@ -99,6 +102,7 @@ export const StatusNoteDialog: React.FC<Props> = ({
           Catatan ini hanya terlihat oleh admin dan petugas,{" "}
           <b>tidak dikirim ke peserta</b>. Gunakan tombol WhatsApp di rekap
           pendaftar untuk menghubungi peserta.
+          {copy.quotaNote && <> {copy.quotaNote}</>}
         </p>
       </div>
 

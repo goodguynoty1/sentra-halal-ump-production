@@ -6,16 +6,20 @@ import { runWithFallback } from "../persistence/runWithFallback";
 const FILE = "trainings.json";
 
 /**
- * Menambah 1 peserta ke batch HANYA jika batch masih "open" dan kuota belum penuh.
+ * Menambah 1 peserta ke batch HANYA jika kuota belum penuh (dan, secara bawaan, batch masih "open").
  * Di MongoDB ini satu operasi atomik, jadi pendaftar bersamaan tidak bisa melewati kuota.
+ * `requireOpen: false` dipakai admin saat mengaktifkan kembali pendaftaran yang sempat ditolak:
+ * batch yang sudah ditutup tetap boleh, asalkan kuotanya masih tersisa.
  * @returns true jika slot berhasil diambil
  */
 export const reserveSlot = (
   trainingId: string,
   batchId: string,
   quota: number,
-): Promise<boolean> =>
-  runWithFallback(
+  options: { requireOpen?: boolean } = {},
+): Promise<boolean> => {
+  const requireOpen = options.requireOpen !== false;
+  return runWithFallback(
     async () => {
       if (!mongoose.isValidObjectId(trainingId)) return false;
       const result = await MongoTraining!.updateOne(
@@ -24,7 +28,7 @@ export const reserveSlot = (
           batches: {
             $elemMatch: {
               id: batchId,
-              status: "open",
+              ...(requireOpen && { status: "open" }),
               registered: { $lt: quota },
             },
           },
@@ -40,7 +44,7 @@ export const reserveSlot = (
         ?.batches?.find((b) => b.id === batchId);
       if (
         !batch ||
-        batch.status !== "open" ||
+        (requireOpen && batch.status !== "open") ||
         Number(batch.registered || 0) >= quota
       ) {
         return false;
@@ -50,6 +54,7 @@ export const reserveSlot = (
       return true;
     },
   );
+};
 
 /** Mengembalikan 1 slot (pendaftaran gagal disimpan atau dihapus). Tidak pernah di bawah 0. */
 export const releaseSlot = (

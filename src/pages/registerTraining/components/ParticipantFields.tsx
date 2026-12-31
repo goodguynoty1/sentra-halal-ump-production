@@ -1,5 +1,12 @@
 import React from "react";
-import { User, Phone, Building, FileText } from "lucide-react";
+import {
+  User,
+  Phone,
+  Building,
+  FileText,
+  MapPin,
+  Calendar,
+} from "lucide-react";
 import { FormField, TextField, pillClass } from "./FormField";
 import { PROVINCES, getCities } from "../constants/provinces";
 import { RegistrationForm } from "../utils/registrationForm";
@@ -56,17 +63,33 @@ export const ParticipantFields: React.FC<Props> = ({
         onChange={(e) => onChange("nik", e.target.value.replace(/\D/g, ""))}
         hint={
           <span className="text-[10px] text-slate-500 block mt-1">
-            NIK wajib diisi berupa 16 digit angka kependudukan resmi.
+            sesuai dengan KTP.
           </span>
         }
       />
 
       <TextField
-        label="Tempat, Tanggal Lahir"
-        placeholder="Contoh: Jakarta, 1 Januari 1990"
-        icon={User}
-        value={form.birthPlaceDate}
-        onChange={(e) => onChange("birthPlaceDate", e.target.value)}
+        label="Tempat Lahir"
+        placeholder="Kota/kabupaten, contoh: Purwokerto"
+        icon={MapPin}
+        maxLength={100}
+        value={form.birthPlace}
+        onChange={(e) => onChange("birthPlace", e.target.value)}
+      />
+
+      <TextField
+        label="Tanggal Lahir"
+        icon={Calendar}
+        type="date"
+        min="1900-01-01"
+        max={new Date().toISOString().slice(0, 10)}
+        value={form.birthDate}
+        onChange={(e) => onChange("birthDate", e.target.value)}
+        hint={
+          <span className="text-[10px] text-slate-500 block mt-1">
+            Pilih lewat kalender sesuai KTP.
+          </span>
+        }
       />
 
       <TextField
@@ -80,12 +103,17 @@ export const ParticipantFields: React.FC<Props> = ({
         onChange={(e) =>
           onChange("waNumber", e.target.value.replace(/\D/g, ""))
         }
+        hint={
+          <span className="text-[10px] text-slate-500 block mt-1">
+            Nomor seluler Indonesia (08… atau 62…). Admin menghubungi Anda lewat
+            WhatsApp jika ada data yang perlu dikonfirmasi.
+          </span>
+        }
       />
 
       <TextField
         label="Nama Usaha / Perusahaan / Instansi"
         placeholder="Nama usaha, perusahaan, atau instansi tempat bekerja"
-        wide
         icon={Building}
         value={form.institution}
         onChange={(e) => onChange("institution", e.target.value)}

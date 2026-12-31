@@ -4,7 +4,7 @@ import { RegistrationStatus } from "../../../types";
 
 const STATUS_TOAST: Record<RegistrationStatus, string> = {
   approved: "Pendaftaran peserta berhasil disetujui.",
-  rejected: "Pendaftaran peserta berhasil ditolak.",
+  rejected: "Pendaftaran ditolak dan satu kuota batch dikembalikan.",
   revision: "Pendaftaran ditandai menunggu perbaikan.",
   pending: "Status pendaftaran dikembalikan ke pending.",
 };

@@ -10,6 +10,7 @@ import { formatRupiah } from "../../../../utils/formatRupiah";
 import { getTrainingTitle, getBatchName } from "../../utils/registrationLookup";
 import { openRegistrationDocument } from "../../utils/openDocument";
 import { getParticipantWhatsAppUrl } from "../../utils/registrationWhatsApp";
+import { formatBirth } from "../../utils/registrationBirth";
 
 interface Props {
   registration: IRegistration | null; // null = modal tertutup
@@ -167,7 +168,7 @@ export const RegistrationDetailModal: React.FC<Props> = ({
               <span className="text-slate-900 font-bold">{reg.fullName}</span>
             </InfoField>
             <InfoField label="Tempat, Tanggal Lahir">
-              {reg.birthPlaceDate || "-"}
+              {formatBirth(reg)}
             </InfoField>
             <InfoField label="No. WhatsApp Aktif">
               <span className="font-mono font-bold text-emerald-700">

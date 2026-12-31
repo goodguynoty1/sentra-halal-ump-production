@@ -7,7 +7,9 @@ export interface IRegistration {
   fullName: string;
   email?: string; // tidak lagi diminta saat pendaftaran; data lama masih punya
   phone: string;
-  birthPlaceDate: string;
+  birthPlace?: string; // tempat lahir (teks)
+  birthDate?: string; // tanggal lahir, format YYYY-MM-DD
+  birthPlaceDate?: string; // data lama: tempat & tanggal lahir dalam satu teks
   address: string;
   province: string;
   city: string;
@@ -44,7 +46,9 @@ const RegistrationSchema = new Schema<IRegistration>({
   fullName: { type: String, required: true },
   email: { type: String, required: false },
   phone: { type: String, required: true },
-  birthPlaceDate: { type: String, required: true },
+  birthPlace: { type: String, required: false },
+  birthDate: { type: String, required: false },
+  birthPlaceDate: { type: String, required: false },
   address: { type: String, required: true },
   province: { type: String, required: true },
   city: { type: String, required: true },

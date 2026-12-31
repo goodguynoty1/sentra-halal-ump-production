@@ -2,11 +2,18 @@ import { IBatch } from "../../../types";
 import type { DocKey } from "../hooks/useDocumentUploads";
 import { getBatchStatus } from "../../../utils/batchStatus";
 import { PackageRequirements } from "./packageRequirements";
+import {
+  INVALID_PHONE_MESSAGE,
+  normalizeIndonesianMobile,
+  validateBirthDate,
+  validateNik,
+} from "../../../../shared/identityValidation";
 
 export interface RegistrationForm {
   fullName: string;
   nik: string;
-  birthPlaceDate: string;
+  birthPlace: string;
+  birthDate: string; // YYYY-MM-DD dari kolom tanggal
   waNumber: string;
   institution: string;
   province: string;
@@ -18,7 +25,8 @@ export interface RegistrationForm {
 export const INITIAL_FORM: RegistrationForm = {
   fullName: "",
   nik: "",
-  birthPlaceDate: "",
+  birthPlace: "",
+  birthDate: "",
   waNumber: "",
   institution: "",
   province: "",
@@ -39,7 +47,8 @@ export const validateRegistration = (
   const {
     fullName,
     nik,
-    birthPlaceDate,
+    birthPlace,
+    birthDate,
     address,
     province,
     city,
@@ -50,7 +59,8 @@ export const validateRegistration = (
   if (
     !fullName ||
     !nik ||
-    !birthPlaceDate ||
+    !birthPlace.trim() ||
+    !birthDate ||
     !address ||
     !province ||
     !city ||
@@ -59,9 +69,11 @@ export const validateRegistration = (
   ) {
     return "Mohon lengkapi seluruh isian biodata diri Anda.";
   }
-  if (nik.trim().length !== 16 || !/^\d+$/.test(nik.trim())) {
-    return "NIK (Nomor Induk Kependudukan) harus berupa 16 digit angka.";
-  }
+  // Aturan yang sama dengan server (shared/identityValidation.ts)
+  const birthDateError = validateBirthDate(birthDate);
+  if (birthDateError) return birthDateError;
+  const nikError = validateNik(nik.trim(), birthDate);
+  if (nikError) return nikError;
 
   if (batch) {
     const status = getBatchStatus(batch);
@@ -73,8 +85,8 @@ export const validateRegistration = (
       return "Mohon maaf, pendaftaran untuk kelas ini sudah ditutup.";
   }
 
-  if (!/^\d+$/.test(cleanPhone(waNumber)))
-    return "Nomor WhatsApp harus berupa angka valid.";
+  if (!normalizeIndonesianMobile(cleanPhone(waNumber)))
+    return INVALID_PHONE_MESSAGE;
 
   if (!urls.ktp) return "Mohon unggah scan/foto KTP Anda (Wajib).";
   if (req.payment && !urls.bayar)
